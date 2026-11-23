@@ -11,6 +11,9 @@ mkdir -p build/codexbar-web
 
 rsync -a \
   --exclude '.git' \
+  --exclude '.github' \
+  --exclude '.env' \
+  --exclude '.env.*' \
   --exclude 'node_modules' \
   --exclude 'research' \
   --exclude 'test' \
@@ -21,6 +24,7 @@ rsync -a \
   --exclude 'AGENTS.md' \
   --exclude 'LICENSE.md' \
   --exclude 'NOTICE.md' \
+  --exclude 'PRIVACY.md' \
   --exclude 'package.json' \
   --exclude 'package-lock.json' \
   --exclude 'build.sh' \

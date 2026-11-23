@@ -179,14 +179,15 @@ Pitfalls learned the hard way:
 | `cache` | `{baseUrl, snapshot, cost, fetchedAt}` — `pending` rows stripped |
 | `ui.selectedProvider` | Last popup tab (provider id) |
 | `ui.usageDisplay` | `server`, `used` or `remaining` |
+| `ui.overviewProvider` | Provider displayed first and tracked while Overview is selected; absent means automatic |
 
 ## Known product limits
 
 - Balance-only providers have no amount in the snapshot; they render as the
   reported `Balance` window, same as CodexBar Web.
 - Provider-level pace is absent from the payload, so no pace ticks.
-- Provider logos depend on the server's `/icons` route; a reverse proxy that
-  exposes only `/dashboard/v1/*` yields letter tiles.
+- Codex, Claude, z.ai, Mistral and DeepSeek icons are bundled locally; other
+  providers show letter tiles.
 - The macOS popup's "Add Account", "Status Page" and "Quit" actions have no
   extension equivalents. The footer links to the full dashboard, the server's own
   web UI and settings.

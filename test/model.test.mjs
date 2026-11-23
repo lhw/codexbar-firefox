@@ -129,7 +129,7 @@ test("buildProviderCard carries identity, warnings, status and extras", () => {
   assert.equal(card.chart.bars.length, 14);
   assert.equal(card.models.length, 2);
   assert.equal(card.source, "claude");
-  assert.equal(card.iconUrl, "http://127.0.0.1:8080/icons/ProviderIcon-claude.svg");
+  assert.equal(card.iconUrl, "icons/providers/claude.svg");
 
   const pending = buildProviderCard({ id: "x", name: "X", pending: true }, ctx);
   assert.equal(pending.pending, true);
@@ -201,7 +201,8 @@ test("header text degrades when generatedAt is missing", () => {
   assert.equal(header.stale, false);
 });
 
-test("providerIconUrl encodes ids and tolerates empty bases", () => {
-  assert.equal(providerIconUrl("http://x/", "z.ai / GLM"), "http://x/icons/ProviderIcon-z.ai%20%2F%20GLM.svg");
-  assert.equal(providerIconUrl("", "claude"), "");
+test("providerIconUrl uses bundled icons and falls back for unknown providers", () => {
+  assert.equal(providerIconUrl("http://x/", "zai"), "icons/providers/zai.svg");
+  assert.equal(providerIconUrl("", "claude"), "icons/providers/claude.svg");
+  assert.equal(providerIconUrl("http://x/", "unknown"), "");
 });

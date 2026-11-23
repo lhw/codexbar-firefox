@@ -6,6 +6,7 @@ import { demoCost, demoSnapshot } from "./demo/demo-data.js";
 const demo = new URLSearchParams(location.search).get("demo") === "1";
 const SELECTED_KEY = "ui.selectedProvider";
 const USAGE_KEY = "ui.usageDisplay";
+const OVERVIEW_KEY = "ui.overviewProvider";
 
 const refs = {
   tabs: document.getElementById("tabs"),
@@ -28,8 +29,9 @@ const refs = {
 };
 
 let appState = null;
-let selectedId = null;
+let selectedId = "overview";
 let usageDisplay = "server";
+let overviewProvider = "";
 let lastRender = 0;
 
 function send(message) {
@@ -38,12 +40,13 @@ function send(message) {
 
 async function readStored() {
   try {
-    const stored = await browser.storage.local.get([SELECTED_KEY, USAGE_KEY]);
-    selectedId = typeof stored[SELECTED_KEY] === "string" ? stored[SELECTED_KEY] : null;
+    const stored = await browser.storage.local.get([SELECTED_KEY, USAGE_KEY, OVERVIEW_KEY]);
+    selectedId = typeof stored[SELECTED_KEY] === "string" ? stored[SELECTED_KEY] : "overview";
     usageDisplay =
       stored[USAGE_KEY] === "used" || stored[USAGE_KEY] === "remaining"
         ? stored[USAGE_KEY]
         : "server";
+    overviewProvider = stored[OVERVIEW_KEY] || "";
   } catch {
     // Defaults are fine.
   }
@@ -90,10 +93,13 @@ function render(state, { now = Date.now() } = {}) {
     cost: state.cost,
     selectedId,
     usageDisplay,
+    overviewProvider,
     iconBase: state.baseUrl,
     now
   });
+  const scrollTop = refs.detail.scrollTop;
   renderPopup(refs, model);
+  refs.detail.scrollTop = scrollTop;
   if (!snapshot) {
     refs.generated.textContent = state.refreshing ? "Contacting the server…" : "No snapshot yet";
   } else if (state.error) {
@@ -130,6 +136,7 @@ function wire() {
     if (!button?.dataset.providerId) return;
     selectedId = button.dataset.providerId;
     browser.storage.local.set({ [SELECTED_KEY]: selectedId }).catch(() => {});
+    refs.detail.scrollTop = 0;
     render(appState);
     refs.tabs
       .querySelector(`[data-provider-id="${CSS.escape(selectedId)}"]`)
@@ -167,6 +174,16 @@ function wire() {
 
   browser.runtime.onMessage.addListener(message => {
     if (message?.type === "state") render(message.state);
+  });
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes[USAGE_KEY]) {
+      usageDisplay = changes[USAGE_KEY].newValue || "server";
+      if (appState) render(appState);
+    }
+    if (area === "local" && changes[OVERVIEW_KEY]) {
+      overviewProvider = changes[OVERVIEW_KEY].newValue || "";
+      if (appState) render(appState);
+    }
   });
 }
 

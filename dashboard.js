@@ -212,6 +212,14 @@ function wire() {
   browser.runtime.onMessage.addListener(message => {
     if (message?.type === "state") render(message.state);
   });
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes[USAGE_KEY]) {
+      const value = changes[USAGE_KEY].newValue;
+      usageDisplay = value === "used" || value === "remaining" ? value : "server";
+      refs.usageDisplay.value = usageDisplay;
+      if (appState) render(appState);
+    }
+  });
 }
 
 function shouldRefresh(state) {

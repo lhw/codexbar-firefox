@@ -6,20 +6,20 @@ the same versioned snapshot the built-in CodexBar web page uses, so it shows wha
 the server exposes: usage windows, resets, credits, spend, tokens, accounts,
 status and errors.
 
-<img src="docs/screenshots/popup-dark.png" width="368" alt="Toolbar popup showing provider tabs, a weekly usage bar and credit and cost metrics">
-
 <table>
   <tr>
-    <td><img src="docs/screenshots/dashboard-dark.png" alt="Full dashboard in dark mode with account cards, provider cards, spend charts and model breakdowns"></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/dashboard-light.png" alt="The same dashboard in light mode"></td>
+    <td><img src="docs/screenshots/popup-dark.png" width="320" alt="Overview popup showing provider tabs and quota bars"></td>
+    <td><img src="docs/screenshots/popup-claude.png" width="320" alt="Claude popup showing usage windows and spend history"></td>
   </tr>
 </table>
 
+![Full dashboard with synthetic account cards, provider usage and spend charts](docs/screenshots/dashboard-dark.png)
+
+All screenshots show synthetic demo data.
+
 ## What it shows
 
-Everything the dashboard-v1 snapshot carries, laid out like the macOS CodexBar
+Information from the dashboard-v1 snapshot, laid out like the macOS CodexBar
 menu and the CodexBar web page:
 
 - **Provider tabs** with the worst-window colour as a load underline; disabled and
@@ -39,8 +39,11 @@ menu and the CodexBar web page:
   server's used-or-remaining preference.
 - **Progressive loading**: the shell paints first, then each provider card fills
   in as its request finishes; the last snapshot paints immediately from cache.
-- **Toolbar badge** with the worst used percentage, plus the provider name in the
-  tooltip — the closest analogue of the mac status item.
+- **Toolbar meters** for the selected provider: up to three quota bars, with
+  the primary bar larger. Hover for exact percentages. Choose used, remaining,
+  or the server preference in Settings; the popup and dashboard follow it too.
+  Settings also lets you choose which provider leads Overview and supplies its
+  toolbar meters; Automatic uses the first enabled provider with quota data.
 
 The popup has a **Usage dashboard** entry that opens the full page, a **CodexBar
 Web** entry that opens the server's own dashboard, and **Settings**.
@@ -49,9 +52,10 @@ Web** entry that opens the server's own dashboard, and **Settings**.
 
 Temporary (works immediately, no signing):
 
-1. Open `about:debugging#/runtime/this-firefox`.
-2. **Load Temporary Add-on…** and pick this folder's `manifest.json`.
-3. Pin **CodexBar Web** to the toolbar.
+1. Clone this repository and run `npm ci` and `npm run build`, or use the unpacked source.
+2. Open `about:debugging#/runtime/this-firefox`.
+3. **Load Temporary Add-on…** and pick this folder's `manifest.json` or the built ZIP.
+4. Pin **CodexBar Web** to the toolbar. Temporary add-ons are removed when Firefox closes.
 
 Permanent: `npm run build`, then submit `dist/codexbar_web-*.zip` to
 [addons.mozilla.org](https://addons.mozilla.org/developers/) for signing. Firefox
@@ -66,7 +70,8 @@ Requires Firefox 142+ (the manifest declares
 Start the server with a token:
 
 ```sh
-CODEXBAR_DASHBOARD_TOKEN=$(openssl rand -hex 32) codexbar serve
+export CODEXBAR_DASHBOARD_TOKEN="$(openssl rand -hex 32)"
+codexbar serve
 ```
 
 Open the extension's **Settings** and enter:
@@ -76,7 +81,7 @@ Open the extension's **Settings** and enter:
   `…/dashboard/v1/snapshot` URL also work; query strings are dropped so a token
   can never end up in a URL.
 - **Dashboard token**: the same value as `CODEXBAR_DASHBOARD_TOKEN`.
-- **Refresh interval**: 1–240 minutes. The toolbar badge keeps updating in the
+- **Refresh interval**: 1–240 minutes. The toolbar meters keep updating in the
   background; pages also refresh when opened after the interval.
 
 `127.0.0.1` and `localhost` are allowed at install. Any other host triggers a
@@ -100,12 +105,10 @@ or press **Preview sample** in Settings. The demo data is synthetic and lives in
   loopback the token crosses the network in cleartext, which is why the upstream
   docs recommend a loopback bind behind a TLS-terminating reverse proxy (for
   example Caddy). The extension warns about this on the settings page.
-- Provider logos are fetched from the server's own `/icons/ProviderIcon-<id>.svg`
-  route and rendered as CSS masks; if that route is not exposed, a letter tile is
-  used. Nothing else is fetched from anywhere.
-- No remote code, no `innerHTML`, no inline scripts. The manifest declares
-  `data_collection_permissions: none`: the extension does not send data to the
-  developer.
+- Codex, Claude, z.ai, Mistral and DeepSeek icons are bundled locally; other
+  providers use an initial. Icons do not require network access.
+- No remote code, no `innerHTML`, no inline scripts. The extension sends no
+  telemetry to its developer. See [PRIVACY.md](PRIVACY.md) for data handling.
 
 ## Limitations that come from the payload
 
@@ -124,8 +127,8 @@ or press **Preview sample** in Settings. The demo data is synthetic and lives in
 ## Development
 
 ```sh
-npm install
-npm test          # 52 Node tests: formatting, API, merge, model, DOM render
+npm ci
+npm test          # formatting, API, merge, model, toolbar and DOM tests
 npm run lint      # build, then addons-linter on the artifact: 0 errors / 0 warnings
 npm run build     # dist/codexbar_web-<version>.zip
 ```
@@ -142,20 +145,23 @@ through the merge and model layers, and asserts a dashboard and popup can be
 built. The browser itself was verified with Waterfox 6.7.8 (Firefox 153) over
 WebDriver BiDi: real `codexbar serve` data rendered in both themes, a wrong token
 produced the token form, the correct token produced five provider cards, the
-badge read `100`, and the alarm was scheduled at the configured interval.
+toolbar status updated, and the alarm was scheduled at the configured interval.
 
 See [docs/RESEARCH.md](docs/RESEARCH.md) for the captured API contract and the
 behaviour of the upstream web dashboard, and [AGENTS.md](AGENTS.md) for the
 architecture and the traps that cost time.
+
+For Mozilla signing and listing prerequisites, see [docs/AMO.md](docs/AMO.md).
 
 ## Layout
 
 | File | Role |
 | --- | --- |
 | `manifest.json` | MV3 manifest, optional host permissions, toolbar action |
-| `background.js` | The only network client: refresh, progressive merge, cache, badge, alarm |
+| `background.js` | The only network client: refresh, progressive merge, cache, toolbar, alarm |
 | `lib/api.js` | Endpoint normalisation, dashboard-v1 client, error taxonomy |
-| `lib/merge.js` | Shell/cache merge, provider replacement, cost normalisation, badge |
+| `lib/merge.js` | Shell/cache merge, provider replacement and cost normalisation |
+| `lib/toolbar.js` | Selected-provider quota meters for the Firefox toolbar |
 | `lib/format.js` | Duration, reset, percent, money and token formatting |
 | `lib/model.js` | Snapshot → view model for the dashboard and the popup |
 | `lib/dom.js` | Dumb DOM renderers (no wording or layout decisions) |
@@ -169,7 +175,7 @@ architecture and the traps that cost time.
 
 The dashboard layout, card structure and colour tokens are adapted from the
 built-in CodexBar web dashboard in [steipete/CodexBar](https://github.com/steipete/CodexBar)
-(MIT, Copyright © 2026 Peter Steinberger). Provider logos are not bundled; they
-are served at runtime by the user's own CodexBar server.
+(MIT, Copyright © 2026 Peter Steinberger). The bundled provider icons are
+distributed with the upstream licence in `icons/providers/LICENSE.txt`.
 
 CodexBar Web is MIT licensed; see [LICENSE.md](LICENSE.md) and [NOTICE.md](NOTICE.md).

@@ -13,12 +13,12 @@ import {
 } from "./lib/api.js";
 import {
   applyProvider,
-  badgeFor,
   isStale,
   mergeCost,
   mergeShell,
   providerErrorRow
 } from "./lib/merge.js";
+import { drawToolbarMeters, toolbarMeters } from "./lib/toolbar.js";
 
 const DEFAULTS = {
   baseUrl: "",
@@ -34,6 +34,9 @@ let runToken = 0;
 let refreshing = false;
 let publishTimer = null;
 let persistTimer = null;
+let selectedProvider = "overview";
+let usageDisplay = "server";
+let overviewProvider = "";
 
 const state = {
   snapshot: null,
@@ -49,7 +52,10 @@ function storageGet(keys) {
 
 async function load() {
   if (loaded) return;
-  const stored = await storageGet(["settings", "cache"]);
+  const stored = await storageGet(["settings", "cache", "ui.selectedProvider", "ui.usageDisplay", "ui.overviewProvider"]);
+  selectedProvider = stored["ui.selectedProvider"] || "overview";
+  usageDisplay = stored["ui.usageDisplay"] || "server";
+  overviewProvider = stored["ui.overviewProvider"] || "";
   const raw = stored.settings || {};
   settings = {
     ...DEFAULTS,
@@ -288,11 +294,23 @@ async function pool(items, size, worker) {
 }
 
 async function updateBadge() {
-  const badge = badgeFor(state.snapshot);
+  const meters = toolbarMeters(state.snapshot, selectedProvider, usageDisplay, overviewProvider);
   try {
-    await browser.action.setBadgeText({ text: badge.text });
-    if (badge.text) await browser.action.setBadgeBackgroundColor({ color: badge.color });
-    await browser.action.setTitle({ title: badge.title });
+    await browser.action.setBadgeText({ text: "" });
+    if (meters) {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 32;
+      const ctx = canvas.getContext("2d");
+      drawToolbarMeters(ctx, meters);
+      await browser.action.setIcon({ imageData: ctx.getImageData(0, 0, 32, 32) });
+      await browser.action.setTitle({
+        title: `CodexBar — ${meters.name}: ${meters.windows.map(window =>
+          `${window.label} ${Math.round(window.value)}% ${meters.mode === "used" ? "used" : "left"}`).join(", ")}`
+      });
+    } else {
+      await browser.action.setIcon({ path: "icons/codexbar.svg" });
+      await browser.action.setTitle({ title: "CodexBar — no quota data" });
+    }
   } catch {
     // Badging is cosmetic; a failure must not break the refresh.
   }
@@ -376,6 +394,7 @@ async function refresh({ force = false } = {}) {
       }
     }
     state.fetchedAt = new Date().toISOString();
+    updateBadge();
     publishSoon();
     persistSoon();
   });
@@ -417,6 +436,21 @@ browser.runtime.onMessage.addListener((message, sender) => {
 
 browser.alarms.onAlarm.addListener(alarm => {
   if (alarm.name === ALARM) refresh().catch(() => {});
+});
+
+browser.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes["ui.selectedProvider"]) {
+    selectedProvider = changes["ui.selectedProvider"].newValue || "overview";
+    updateBadge();
+  }
+  if (area === "local" && changes["ui.usageDisplay"]) {
+    usageDisplay = changes["ui.usageDisplay"].newValue || "server";
+    updateBadge();
+  }
+  if (area === "local" && changes["ui.overviewProvider"]) {
+    overviewProvider = changes["ui.overviewProvider"].newValue || "";
+    updateBadge();
+  }
 });
 
 browser.runtime.onInstalled.addListener(() => {

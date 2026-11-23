@@ -107,6 +107,13 @@ test("provider fetch returns the matching row", async () => {
   assert.equal(fetchImpl.calls[0].url, "http://x.test/dashboard/v1/snapshot?provider=claude");
 });
 
+test("provider ids are encoded exactly once", async () => {
+  const id = "provider / one";
+  const fetchImpl = fakeFetch(() => jsonResponse({ ...shellPayload, providers: [{ id }] }));
+  await createClient({ baseUrl: "http://x.test", fetchImpl }).provider(id);
+  assert.equal(fetchImpl.calls[0].url, "http://x.test/dashboard/v1/snapshot?provider=provider+%2F+one");
+});
+
 test("status codes map to actionable error kinds", async () => {
   const cases = [
     [401, "auth"],

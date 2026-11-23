@@ -64,6 +64,26 @@
     </section>
 
     <section class="panel">
+      <h2>Display</h2>
+      <label class="field narrow" for="usage-display">
+        <span class="field-label">Usage bars</span>
+        <select id="usage-display">
+          <option value="server">Follow server</option>
+          <option value="used">Used</option>
+          <option value="remaining">Remaining</option>
+        </select>
+      </label>
+      <p class="hint">Applies to the popup, toolbar icon and dashboard. Changes save automatically.</p>
+      <label class="field narrow" for="overview-provider">
+        <span class="field-label">Overview provider</span>
+        <select id="overview-provider">
+          <option value="">Automatic</option>
+        </select>
+      </label>
+      <p class="hint">Shown first in Overview and used for its toolbar bars.</p>
+    </section>
+
+    <section class="panel">
       <h2>Transport and privacy</h2>
       <p class="lede">
         <code>codexbar serve</code> is plain HTTP. On loopback that stays on your
@@ -74,10 +94,9 @@
         origin, never puts it in a URL, and never exposes it to page scripts.
       </p>
       <p class="lede">
-        Provider logos are loaded from the server's own
-        <code>/icons/ProviderIcon-&lt;id&gt;.svg</code> route and fall back to a
-        coloured dot when the route is not exposed. Everything else is rendered
-        locally from the dashboard snapshot.
+        Icons for Codex, Claude, z.ai, Mistral and DeepSeek are bundled with the
+        extension. Other providers use an initial. Everything is rendered locally
+        from the dashboard snapshot.
       </p>
       <p class="lede"><a id="server-link" href="#" hidden>Open the server's built-in dashboard</a></p>
     </section>

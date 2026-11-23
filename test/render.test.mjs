@@ -60,7 +60,7 @@ test("dashboard renders every provider, group and card kind", () => {
   assert.equal(codex.querySelector(".window-label").textContent, "Weekly · 67% used");
   assert.equal(codex.querySelector(".track").getAttribute("aria-valuenow"), "67");
   assert.equal(codex.querySelector(".metric-value").textContent, "0 credits");
-  assert.match(codex.querySelector(".provider-icon").style.getPropertyValue("--icon"), /ProviderIcon-codex\.svg/);
+  assert.match(codex.querySelector(".provider-icon").style.getPropertyValue("--icon"), /icons\/providers\/codex\.svg/);
 
   const claude = refs.providers.querySelector('[data-provider-id="claude"]');
   assert.equal(claude.querySelectorAll(".window").length, 2);
@@ -115,18 +115,32 @@ test("popup renders one tab per provider with the selected one marked", () => {
   renderPopup(refs, model);
 
   const tabs = [...refs.tabs.querySelectorAll(".tab")];
-  assert.equal(tabs.length, demoSnapshot.providers.length);
+  assert.equal(tabs.length, demoSnapshot.providers.length + 1);
   assert.equal(tabs.filter(tab => tab.classList.contains("selected")).length, 1);
   assert.equal(tabs.find(tab => tab.dataset.providerId === "codex").getAttribute("aria-selected"), "true");
   assert.equal(tabs.find(tab => tab.dataset.providerId === "ollama").classList.contains("disabled"), true);
   assert.equal(tabs.find(tab => tab.dataset.providerId === "claude").querySelector(".tab-load").classList.contains("critical"), true);
 
   assert.equal(refs.detail.querySelectorAll(".window").length, 1);
-  assert.equal(refs.detail.querySelector(".window-label").textContent, "Weekly");
-  assert.equal(refs.detail.querySelector(".window-pct").textContent, "67% used");
+  assert.equal(refs.detail.querySelector(".window-label").textContent, "Weekly · 67% used");
   assert.match(refs.detail.querySelector(".window-time").textContent, /^resets in /);
   assert.equal(refs.detail.querySelector(".metric-value").textContent, "0 credits");
   assert.match(refs.generated.textContent, /^Updated /);
+});
+
+test("overview tab shows enabled providers and their reported windows", () => {
+  const refs = popupRefs();
+  renderPopup(refs, buildPopup(demoSnapshot, { ...ctx, selectedId: "overview" }));
+  assert.equal(refs.tabs.querySelector('[data-provider-id="overview"]').getAttribute("aria-selected"), "true");
+  assert.ok(refs.detail.querySelector(".overview-spend-value").textContent);
+  assert.ok(refs.detail.querySelector('[data-provider-id="claude"] .window'));
+  assert.equal(refs.detail.querySelector('[data-provider-id="ollama"]'), null);
+});
+
+test("overview puts the chosen provider first", () => {
+  const refs = popupRefs();
+  renderPopup(refs, buildPopup(demoSnapshot, { ...ctx, selectedId: "overview", overviewProvider: "claude" }));
+  assert.equal(refs.detail.querySelector(".card").dataset.providerId, "claude");
 });
 
 test("popup shows account cards for a multi-account provider", () => {
@@ -137,6 +151,21 @@ test("popup shows account cards for a multi-account provider", () => {
   assert.equal(accounts[0].classList.contains("active-account"), true);
   assert.match(accounts[0].querySelector(".pace-line").textContent, /On pace/);
   assert.match(accounts[1].querySelector(".error-message").textContent, /Reauthentication/);
+});
+
+test("popup avoids repeating an identical active account but retains its pace", () => {
+  const refs = popupRefs();
+  const provider = {
+    ...demoSnapshot.providers[0],
+    accounts: [{
+      id: "one", active: true, windows: demoSnapshot.providers[0].windows,
+      pace: { secondary: { summary: "On pace" } }
+    }]
+  };
+  renderPopup(refs, buildPopup({ ...demoSnapshot, providers: [provider] }, ctx));
+  assert.equal(refs.detail.querySelectorAll(".window").length, 1);
+  assert.equal(refs.detail.querySelectorAll(".account-card").length, 0);
+  assert.match(refs.detail.querySelector(".pace-line").textContent, /On pace/);
 });
 
 test("popup renders the pending skeleton", () => {
@@ -176,12 +205,12 @@ test("provider cards render safely for a bare row", () => {
   assert.equal(buildProviderCard({ id: "x", name: "X" }, ctx).windows.length, 0);
 });
 
-test("providers without an icon base fall back to a letter tile", () => {
+test("providers without a bundled icon fall back to a letter tile", () => {
   const refs = popupRefs();
-  renderPopup(refs, buildPopup(demoSnapshot, { ...ctx, iconBase: "" }));
-  const tab = refs.tabs.querySelector('[data-provider-id="codex"]');
+  renderPopup(refs, buildPopup(demoSnapshot, { ...ctx, selectedId: "gemini" }));
+  const tab = refs.tabs.querySelector('[data-provider-id="gemini"]');
   assert.equal(tab.querySelector(".provider-icon"), null);
-  assert.equal(tab.querySelector(".provider-letter").textContent, "C");
+  assert.equal(tab.querySelector(".provider-letter").textContent, "G");
   assert.equal(refs.detail.querySelector(".provider-icon"), null);
-  assert.equal(refs.detail.querySelector(".provider-letter").textContent, "C");
+  assert.equal(refs.detail.querySelector(".provider-letter").textContent, "G");
 });

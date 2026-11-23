@@ -17,6 +17,11 @@ const els = {
   openDashboard: document.getElementById("open-dashboard"),
   preview: document.getElementById("preview")
 };
+const usageDisplay = document.getElementById("usage-display");
+const USAGE_KEY = "ui.usageDisplay";
+const overviewProvider = document.getElementById("overview-provider");
+const OVERVIEW_KEY = "ui.overviewProvider";
+let overviewChoice = "";
 
 let current = null;
 
@@ -26,7 +31,37 @@ function setStatus(text, kind = "") {
 }
 
 function send(message) {
-  return browser.runtime.sendMessage(message).catch(error => ({ error: String(error) }));
+  return browser.runtime.sendMessage(message).catch(() => ({
+    ok: false,
+    error: "The extension background page did not answer. Reload the extension."
+  }));
+}
+
+function showConnectionState(state) {
+  if (!state.configured) {
+    setStatus("Not connected yet.");
+  } else if (state.refreshing) {
+    setStatus("Connecting to the server…", "busy");
+  } else if (state.error) {
+    setStatus(state.error.message, "error");
+  } else if (state.snapshot) {
+    const count = state.snapshot.providers?.length || 0;
+    setStatus(`Connected — ${count} providers.`, "ok");
+  } else {
+    setStatus("Configured. No snapshot cached yet.");
+  }
+}
+
+function updateProviders(state) {
+  const providers = (state.snapshot?.providers || []).filter(provider => provider.enabled !== false);
+  overviewProvider.replaceChildren(new Option("Automatic", ""));
+  for (const provider of providers) {
+    overviewProvider.add(new Option(provider.name || provider.id, provider.id));
+  }
+  if (overviewChoice && !providers.some(provider => provider.id === overviewChoice)) {
+    overviewProvider.add(new Option(`${overviewChoice} (unavailable)`, overviewChoice));
+  }
+  overviewProvider.value = overviewChoice;
 }
 
 function fill(state) {
@@ -48,15 +83,8 @@ function fill(state) {
   } else {
     els.serverLink.hidden = true;
   }
-  if (state.configured) {
-    const count = state.snapshot?.providers?.length;
-    setStatus(
-      count ? `Connected — ${count} providers in the cached snapshot.` : "Configured. No snapshot cached yet.",
-      "ok"
-    );
-  } else {
-    setStatus("Not connected yet.");
-  }
+  showConnectionState(state);
+  updateProviders(state);
 }
 
 /**
@@ -171,5 +199,48 @@ els.openDashboard.addEventListener("click", () => {
 els.preview.addEventListener("click", () => {
   browser.tabs.create({ url: browser.runtime.getURL("dashboard.html?demo=1") });
 });
+
+browser.runtime.onMessage.addListener(message => {
+  if (message?.type === "state") {
+    current = message.state;
+    showConnectionState(message.state);
+    updateProviders(message.state);
+  }
+});
+
+usageDisplay.addEventListener("change", async () => {
+  try {
+    if (usageDisplay.value === "server") await browser.storage.local.remove(USAGE_KEY);
+    else await browser.storage.local.set({ [USAGE_KEY]: usageDisplay.value });
+  } catch {
+    setStatus("Could not save the display preference.", "error");
+  }
+});
+
+browser.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes[USAGE_KEY]) {
+    usageDisplay.value = changes[USAGE_KEY].newValue || "server";
+  }
+  if (area === "local" && changes[OVERVIEW_KEY]) {
+    overviewChoice = changes[OVERVIEW_KEY].newValue || "";
+    if (current) updateProviders(current);
+  }
+});
+
+overviewProvider.addEventListener("change", async () => {
+  try {
+    if (overviewProvider.value) await browser.storage.local.set({ [OVERVIEW_KEY]: overviewProvider.value });
+    else await browser.storage.local.remove(OVERVIEW_KEY);
+  } catch {
+    setStatus("Could not save the Overview provider.", "error");
+  }
+});
+
+browser.storage.local.get([USAGE_KEY, OVERVIEW_KEY]).then(stored => {
+  const value = stored[USAGE_KEY];
+  usageDisplay.value = value === "used" || value === "remaining" ? value : "server";
+  overviewChoice = stored[OVERVIEW_KEY] || "";
+  if (current) updateProviders(current);
+}).catch(() => setStatus("Could not load the display preference.", "error"));
 
 load();
