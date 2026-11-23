@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="icons/codexbar.svg">
+  <title>CodexBar</title>
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <h1>CodexBar</h1>
+        <span id="version" class="version"></span>
+      </div>
+      <div class="meta" aria-live="polite">
+        <span id="generated">Loading…</span>
+        <span id="stale" class="badge">Stale</span>
+        <button id="refresh" class="icon-button" type="button" title="Refresh now" aria-label="Refresh now">↻</button>
+        <button id="sign-out" class="sign-out" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <div id="demo-banner" class="demo-banner" hidden>
+      Sample data. This tab is not connected to a server.
+      <a href="options.html">Connect a CodexBar server</a>.
+    </div>
+
+    <div class="meta display-preferences">
+      <label for="usage-display">Usage display</label>
+      <select id="usage-display">
+        <option value="server">Follow server</option>
+        <option value="used">Used</option>
+        <option value="remaining">Remaining</option>
+      </select>
+      <span id="provider-count" class="version"></span>
+    </div>
+
+    <section id="auth" class="notice" aria-labelledby="auth-title">
+      <h2 id="auth-title">This server requires a dashboard token</h2>
+      <p>Enter the bearer token configured for your CodexBar server.</p>
+      <form id="token-form" class="auth-actions">
+        <input id="token" type="password" name="token" autocomplete="current-password"
+          aria-label="Dashboard token" required>
+        <button type="submit">Connect</button>
+      </form>
+      <p class="note">The token is stored locally and sent only in an Authorization header.</p>
+    </section>
+
+    <section id="error" class="notice" aria-live="polite">
+      <h2>Dashboard unavailable</h2>
+      <p id="error-message"></p>
+      <button id="retry" type="button">Retry now</button>
+    </section>
+
+    <section id="providers" aria-live="polite"></section>
+
+    <footer class="footer">
+      <span>CodexBar Web</span>
+      <a id="server-link" href="#" hidden>Server web dashboard</a>
+      <a href="options.html">Settings</a>
+      <span id="footer-mode"></span>
+    </footer>
+  </main>
+
+  <script src="guard.js"></script>
+  <script type="module" src="dashboard.js"></script>
+</body>
+</html>

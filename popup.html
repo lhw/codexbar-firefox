@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="icons/codexbar.svg">
+  <title>CodexBar</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body class="popup">
+  <header class="popup-head">
+    <span class="mark" aria-hidden="true"></span>
+    <div class="head-text">
+      <span class="head-title">CodexBar</span>
+      <span id="generated" class="version">Loading…</span>
+    </div>
+    <span id="stale" class="badge">Stale</span>
+    <button id="refresh" class="icon-button" type="button" title="Refresh now" aria-label="Refresh now">↻</button>
+  </header>
+
+  <div id="tabs" class="tabs" role="tablist" aria-label="Providers"></div>
+
+  <section id="detail" class="detail" aria-live="polite"></section>
+
+  <section id="auth" class="notice" aria-labelledby="auth-title">
+    <h2 id="auth-title">Dashboard token required</h2>
+    <p>Enter the bearer token configured for your CodexBar server.</p>
+    <form id="token-form" class="auth-actions">
+      <input id="token" type="password" name="token" autocomplete="current-password"
+        aria-label="Dashboard token" required>
+      <button type="submit">Connect</button>
+    </form>
+    <p id="token-error" class="error-message" hidden></p>
+  </section>
+
+  <section id="error" class="notice" aria-live="polite">
+    <h2>Dashboard unavailable</h2>
+    <p id="error-message"></p>
+    <button id="retry" type="button">Retry now</button>
+  </section>
+
+  <section id="setup" class="notice">
+    <h2>Connect to CodexBar</h2>
+    <p>Point the extension at a <code>codexbar serve</code> dashboard to see usage windows, credits and spend here.</p>
+    <button id="setup-open" type="button">Open settings</button>
+  </section>
+
+  <footer class="popup-footer">
+    <button id="open-dashboard" class="menu-action" type="button">
+      Usage dashboard <span class="shortcut">full page</span>
+    </button>
+    <button id="open-web" class="menu-action" type="button">
+      CodexBar Web <span class="shortcut">server</span>
+    </button>
+    <button id="settings" class="menu-action" type="button">
+      Settings
+    </button>
+  </footer>
+
+  <script src="guard.js"></script>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

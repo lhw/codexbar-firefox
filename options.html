@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="icons/codexbar.svg">
+  <title>CodexBar Web — Settings</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main class="shell options">
+    <header class="topbar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <h1>CodexBar Web</h1>
+        <span class="version">settings</span>
+      </div>
+      <div class="meta">
+        <button id="open-dashboard" type="button">Usage dashboard</button>
+        <button id="preview" type="button">Preview sample</button>
+      </div>
+    </header>
+
+    <section class="panel">
+      <h2>Server</h2>
+      <p class="lede">
+        Run <code>CODEXBAR_DASHBOARD_TOKEN=… codexbar serve</code> and point this
+        extension at it. A bare origin, a path prefix, or the full
+        <code>/dashboard/v1/snapshot</code> URL all work.
+      </p>
+      <form id="settings-form">
+        <label class="field">
+          <span class="field-label">Dashboard URL</span>
+          <input id="base-url" type="text" inputmode="url" spellcheck="false"
+            placeholder="http://127.0.0.1:8080" autocomplete="off">
+        </label>
+        <p class="hint">Query strings are ignored so a token can never end up in a URL.</p>
+
+        <label class="field">
+          <span class="field-label">Dashboard token</span>
+          <input id="token" type="password" autocomplete="new-password" spellcheck="false"
+            placeholder="Paste the CODEXBAR_DASHBOARD_TOKEN value">
+        </label>
+        <p class="hint" id="token-hint">Stored in this browser profile only, never synced.</p>
+
+        <label class="field narrow">
+          <span class="field-label">Refresh interval (minutes)</span>
+          <input id="refresh-minutes" type="number" min="1" max="240" step="1" value="5">
+        </label>
+
+        <div class="actions">
+          <button id="save" class="primary" type="submit">Save and connect</button>
+          <button id="test" type="button">Test connection</button>
+          <button id="clear-token" type="button">Clear token</button>
+          <button id="clear-cache" type="button">Clear cached data</button>
+          <button id="disconnect" type="button">Disconnect</button>
+        </div>
+      </form>
+
+      <p id="status" class="status-line" role="status" aria-live="polite"></p>
+      <p class="note" id="permission-note"></p>
+    </section>
+
+    <section class="panel">
+      <h2>Transport and privacy</h2>
+      <p class="lede">
+        <code>codexbar serve</code> is plain HTTP. On loopback that stays on your
+        machine. Beyond loopback the bearer token crosses the network in
+        cleartext, so the upstream documentation recommends keeping the server on
+        <code>127.0.0.1</code> and putting a TLS-terminating reverse proxy in front
+        of it. The extension never sends the token anywhere except the configured
+        origin, never puts it in a URL, and never exposes it to page scripts.
+      </p>
+      <p class="lede">
+        Provider logos are loaded from the server's own
+        <code>/icons/ProviderIcon-&lt;id&gt;.svg</code> route and fall back to a
+        coloured dot when the route is not exposed. Everything else is rendered
+        locally from the dashboard snapshot.
+      </p>
+      <p class="lede"><a id="server-link" href="#" hidden>Open the server's built-in dashboard</a></p>
+    </section>
+  </main>
+
+  <script src="guard.js"></script>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

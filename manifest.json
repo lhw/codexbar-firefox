@@ -1,0 +1,55 @@
+{
+  "manifest_version": 3,
+  "name": "CodexBar Web",
+  "version": "0.1.0",
+  "description": "Shows CodexBar usage windows, credits and spend from a codexbar serve dashboard, in a menu-bar-style popup and a full web dashboard.",
+  "homepage_url": "https://github.com/lhw/codexbar-firefox",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "codexbar-web@lhw",
+      "strict_min_version": "142.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  },
+  "permissions": [
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ],
+    "type": "module"
+  },
+  "action": {
+    "default_title": "CodexBar",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/codexbar.svg",
+      "32": "icons/codexbar.svg",
+      "48": "icons/codexbar.svg",
+      "96": "icons/codexbar.svg"
+    }
+  },
+  "icons": {
+    "48": "icons/codexbar.svg",
+    "96": "icons/codexbar.svg",
+    "128": "icons/codexbar.svg"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  }
+}

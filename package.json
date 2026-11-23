@@ -1,0 +1,17 @@
+{
+  "name": "codexbar-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Firefox extension that mirrors a CodexBar web dashboard in a toolbar popup and a full tab.",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:live": "node --test test/live.test.mjs",
+    "lint": "sh lint.sh",
+    "build": "sh build.sh"
+  },
+  "devDependencies": {
+    "happy-dom": "^20.0.0",
+    "web-ext": "^10.8.0"
+  }
+}
