@@ -1,16 +1,16 @@
-# Firefox Add-ons submission
+# Publishing to Firefox Add-ons
 
-The extension is not yet listed or signed by Mozilla.
+The extension is listed at
+[addons.mozilla.org](https://addons.mozilla.org/firefox/addon/widget-for-codexbar/).
+Version 0.2.0 was the first public listing.
 
-## Before submitting
+## Listing requirements
 
-- **Resolve remote HTTP.** Mozilla's [add-on policies](https://extensionworkshop.com/documentation/publish/add-on-policies/)
-  require encryption when transporting data remotely. The extension currently
-  allows plain HTTP to remote/LAN hosts for compatibility with `codexbar serve`.
-  Before submission, determine whether Mozilla accepts an exception for this
-  use case or require HTTPS for non-loopback endpoints. Loopback and remote
-  endpoints should be assessed separately; do not assume an exception. Settings
-  warns when a non-loopback HTTP address is entered.
+- **Remote HTTP.** Mozilla's [add-on policies](https://extensionworkshop.com/documentation/publish/add-on-policies/)
+  require encryption when transporting data remotely. The extension allows plain
+  HTTP to LAN hosts because `codexbar serve` offers nothing else, and Settings
+  warns about it. Version 0.2.0 was published with this behaviour; a later
+  review could still question it.
 - **Authentication disclosure.** `manifest.json` declares required
   `authenticationInfo`, because the extension sends a bearer token to the
   user-configured server. Firefox presents required data permissions during
@@ -32,16 +32,14 @@ The extension is not yet listed or signed by Mozilla.
   rights. No provider logos are packaged; they are loaded from the user's own
   server. Ask the CodexBar maintainer if unsure about the extension name.
 
-## Submit
+## Release a new version
 
-1. Run `npm ci`, `npm test`, `npm run lint` and `npm run build`.
-2. Sign in to the [Firefox Add-on Developer Hub](https://addons.mozilla.org/developers/),
-   select **Submit a New Add-on**, then **On this site** for an AMO listing.
-3. Upload `dist/widget_for_codexbar-<version>.zip`, complete validation, the privacy and
-   listing fields, and reviewer notes, then submit.
-4. Address any review feedback. Mozilla signs the approved package. For private
-   self-distribution instead, choose **On your own** and download the signed
-   XPI; automatic updates require an update manifest.
+1. Bump the version in `manifest.json`, `package.json` and `package-lock.json`.
+2. Run `npm ci`, `npm test` and `npm run lint`; lint also builds the ZIP.
+3. Push, wait for CI, and create a GitHub release with notes.
+4. In the [Developer Hub](https://addons.mozilla.org/developers/), choose
+   **Upload New Version** and upload `dist/widget_for_codexbar-<version>.zip`.
+5. When Mozilla publishes it, attach the signed XPI to the GitHub release.
 
 The package currently ships readable source files without bundling or
 minification. Mozilla requires an additional source submission for generated,

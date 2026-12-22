@@ -54,17 +54,11 @@ Web** entry that opens the server's own dashboard, and **Settings**.
 
 ## Install
 
-Temporary (works immediately, no signing):
+**[Get Widget for CodexBar from Firefox Add-ons](https://addons.mozilla.org/firefox/addon/widget-for-codexbar/)**,
+then pin it to the toolbar. Firefox keeps it up to date.
 
-1. Clone this repository and run `npm ci` and `npm run build`, or use the unpacked source.
-2. Open `about:debugging#/runtime/this-firefox`.
-3. **Load Temporary Add-on…** and pick this folder's `manifest.json` or the built ZIP.
-4. Pin **Widget for CodexBar** to the toolbar. Temporary add-ons are removed when Firefox closes.
-
-Permanent: `npm run build`, then submit `dist/widget_for_codexbar-*.zip` to
-[addons.mozilla.org](https://addons.mozilla.org/developers/) for signing. Firefox
-release builds require a signed add-on; Waterfox and Developer Edition accept the
-zip through the same temporary flow.
+The signed XPI is also attached to each
+[GitHub release](https://github.com/lhw/codexbar-firefox/releases).
 
 Requires Firefox 142+ (the manifest declares
 `data_collection_permissions`, which older versions do not understand).
@@ -139,6 +133,10 @@ npm run lint      # build, then addons-linter on the artifact: 0 errors / 0 warn
 npm run build     # dist/widget_for_codexbar-<version>.zip
 ```
 
+To run a development build, open `about:debugging#/runtime/this-firefox`, choose
+**Load Temporary Add-on…** and pick this folder's `manifest.json` or the built
+ZIP. Firefox removes temporary add-ons when it closes.
+
 Opt-in end-to-end check against a running server (writes nothing):
 
 ```sh
@@ -157,7 +155,7 @@ See [docs/RESEARCH.md](docs/RESEARCH.md) for the captured API contract and the
 behaviour of the upstream web dashboard, and [AGENTS.md](AGENTS.md) for the
 architecture and the traps that cost time.
 
-For Mozilla signing and listing prerequisites, see [docs/AMO.md](docs/AMO.md).
+For publishing a new version, see [docs/AMO.md](docs/AMO.md).
 
 ## Layout
 
