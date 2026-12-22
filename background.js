@@ -29,7 +29,7 @@ const DEFAULTS = {
 const ALARM = "codexbar-refresh";
 
 let settings = { ...DEFAULTS };
-let loaded = false;
+let loading = null;
 let runToken = 0;
 let refreshing = false;
 let publishTimer = null;
@@ -42,17 +42,23 @@ const state = {
   snapshot: null,
   cost: {},
   fetchedAt: null,
+  // Provider icons as data: URLs; "" records that the server has none.
+  icons: { version: "", items: {} },
   authRequired: false,
   error: null
 };
 
-function storageGet(keys) {
-  return browser.storage.local.get(keys);
+/** Reads storage once per background page, however many callers arrive at once. */
+function load() {
+  loading ??= readStored().catch(error => {
+    loading = null;
+    throw error;
+  });
+  return loading;
 }
 
-async function load() {
-  if (loaded) return;
-  const stored = await storageGet(["settings", "cache", "ui.selectedProvider", "ui.usageDisplay", "ui.overviewProvider"]);
+async function readStored() {
+  const stored = await browser.storage.local.get(["settings", "cache", "icons", "ui.selectedProvider", "ui.usageDisplay", "ui.overviewProvider"]);
   selectedProvider = stored["ui.selectedProvider"] || "overview";
   usageDisplay = stored["ui.usageDisplay"] || "server";
   overviewProvider = stored["ui.overviewProvider"] || "";
@@ -77,7 +83,9 @@ async function load() {
     state.cost = cache.cost || {};
     state.fetchedAt = cache.fetchedAt || null;
   }
-  loaded = true;
+  if (stored.icons?.items && stored.icons.baseUrl === settings.baseUrl) {
+    state.icons = { version: stored.icons.version || "", items: stored.icons.items };
+  }
 }
 
 function publicState() {
@@ -90,6 +98,7 @@ function publicState() {
     error: state.error,
     snapshot: state.snapshot,
     cost: state.cost || {},
+    icons: state.icons.items,
     fetchedAt: state.fetchedAt,
     refreshing,
     refreshMinutes: settings.refreshMinutes,
@@ -140,12 +149,33 @@ function persistSoon() {
   }, 400);
 }
 
+/**
+ * Forgets everything the server sent, in memory and in storage. Call it before
+ * any other await: it first cancels the refresh whose answers are now unwanted.
+ */
+async function resetData() {
+  cancelRefresh();
+  state.snapshot = null;
+  state.cost = {};
+  state.fetchedAt = null;
+  state.icons = { version: "", items: {} };
+  state.error = null;
+  await browser.storage.local.remove("icons").catch(() => {});
+  await persistNow();
+  await updateBadge();
+}
+
+/** Hands back host access that is no longer needed. */
+async function dropAccess(originPattern) {
+  if (!originPattern || originPattern === settings.originPattern) return;
+  await browser.permissions.remove({ origins: [originPattern] }).catch(() => {});
+}
+
 async function saveSettings(next) {
   const normalized = normalizeEndpoint(next.baseUrl ?? settings.baseUrl);
   if (!normalized.ok) return { ok: false, error: normalized.error };
 
   const originChanged = normalized.baseUrl !== settings.baseUrl;
-  if (originChanged) cancelRefresh();
   const permitted = await browser.permissions.contains({ origins: [normalized.originPattern] });
   if (!permitted) {
     return {
@@ -154,6 +184,7 @@ async function saveSettings(next) {
     };
   }
 
+  const previousPattern = settings.originPattern;
   settings.baseUrl = normalized.baseUrl;
   settings.webUrl = normalized.webUrl;
   settings.originPattern = normalized.originPattern;
@@ -167,16 +198,11 @@ async function saveSettings(next) {
   }
   if (typeof next.token === "string" && next.token.length) settings.token = next.token;
   if (next.clearToken === true) settings.token = "";
-  if (originChanged) {
-    state.snapshot = null;
-    state.cost = {};
-    state.fetchedAt = null;
-    state.error = null;
-  }
   state.authRequired = false;
 
+  if (originChanged) await resetData();
   await browser.storage.local.set({ settings });
-  await persistNow();
+  if (originChanged) await dropAccess(previousPattern);
   await scheduleAlarm();
   publish();
   refresh({ force: true }).catch(() => {});
@@ -196,16 +222,10 @@ async function saveToken(token) {
 }
 
 async function clearToken() {
-  cancelRefresh();
   settings.token = "";
-  state.snapshot = null;
-  state.cost = {};
-  state.fetchedAt = null;
   state.authRequired = false;
-  state.error = null;
+  await resetData();
   await browser.storage.local.set({ settings });
-  await persistNow();
-  await updateBadge();
   publish();
   // Ask the server once so the UI lands on the token form rather than a blank
   // "no snapshot" state.
@@ -214,29 +234,19 @@ async function clearToken() {
 }
 
 async function clearCache() {
-  cancelRefresh();
-  state.snapshot = null;
-  state.cost = {};
-  state.fetchedAt = null;
-  state.error = null;
-  await persistNow();
-  await updateBadge();
+  await resetData();
   publish();
   return { ok: true };
 }
 
 async function disconnect() {
-  cancelRefresh();
+  const { originPattern } = settings;
   settings = { ...DEFAULTS };
-  state.snapshot = null;
-  state.cost = {};
-  state.fetchedAt = null;
-  state.error = null;
   state.authRequired = false;
+  await resetData();
   await browser.storage.local.set({ settings });
-  await persistNow();
+  await dropAccess(originPattern);
   await scheduleAlarm();
-  await updateBadge();
   publish();
   return { ok: true };
 }
@@ -304,16 +314,46 @@ async function updateBadge() {
       drawToolbarMeters(ctx, meters);
       await browser.action.setIcon({ imageData: ctx.getImageData(0, 0, 32, 32) });
       await browser.action.setTitle({
-        title: `CodexBar — ${meters.name}: ${meters.windows.map(window =>
+        title: `Widget for CodexBar — ${meters.name}: ${meters.windows.map(window =>
           `${window.label} ${Math.round(window.value)}% ${meters.mode === "used" ? "used" : "left"}`).join(", ")}`
       });
     } else {
       await browser.action.setIcon({ path: "icons/codexbar.svg" });
-      await browser.action.setTitle({ title: "CodexBar — no quota data" });
+      await browser.action.setTitle({ title: "Widget for CodexBar — no quota data" });
     }
   } catch {
     // Badging is cosmetic; a failure must not break the refresh.
   }
+}
+
+/**
+ * Fetches icons the cache does not have yet. A CodexBar update may ship new
+ * artwork, so the cache lasts for one server version. Failures leave the letter
+ * tile in place and are retried on the next refresh.
+ */
+async function loadIcons(client, run) {
+  const version = state.snapshot.host?.codexBarVersion || "";
+  if (state.icons.version !== version) state.icons = { version, items: {} };
+  const missing = state.snapshot.providers
+    .map(provider => provider.id)
+    .filter(id => id && !Object.hasOwn(state.icons.items, id));
+  if (!missing.length) return;
+
+  await pool(missing, 4, async id => {
+    if (run !== runToken) return;
+    try {
+      const url = await client.icon(id);
+      if (run !== runToken) return;
+      state.icons.items = { ...state.icons.items, [id]: url };
+      publishSoon();
+    } catch {
+      // Icons are cosmetic.
+    }
+  });
+  if (run !== runToken) return;
+  await browser.storage.local
+    .set({ icons: { baseUrl: settings.baseUrl, ...state.icons } })
+    .catch(() => {});
 }
 
 function failRefresh(error) {
@@ -375,6 +415,8 @@ async function refresh({ force = false } = {}) {
       // Cost history is optional, exactly as in the built-in web page.
     });
 
+  const iconTask = loadIcons(client, run);
+
   const ids = (state.snapshot.providers || []).map(provider => provider.id).filter(Boolean);
   await pool(ids, 4, async id => {
     if (run !== runToken) return;
@@ -399,7 +441,7 @@ async function refresh({ force = false } = {}) {
     persistSoon();
   });
 
-  await costTask;
+  await Promise.all([costTask, iconTask]);
   if (run !== runToken) return publicState();
 
   refreshing = false;
@@ -410,7 +452,7 @@ async function refresh({ force = false } = {}) {
   return publicState();
 }
 
-browser.runtime.onMessage.addListener((message, sender) => {
+browser.runtime.onMessage.addListener(message => {
   if (!message || typeof message !== "object") return undefined;
   switch (message.type) {
     case "get-state":
@@ -475,7 +517,9 @@ browser.runtime.onStartup.addListener(() => {
 
 load()
   .then(async () => {
-    await scheduleAlarm();
+    // Runs on every wake of the event page; recreating a live alarm here would
+    // keep pushing the next refresh back.
+    if (!(await browser.alarms.get(ALARM))) await scheduleAlarm();
     await updateBadge();
   })
   .catch(() => {});

@@ -1,10 +1,13 @@
-# CodexBar Web for Firefox
+# Widget for CodexBar
 
 A Firefox extension that turns a [`codexbar serve`](https://github.com/steipete/CodexBar)
 dashboard into a menu-bar-style toolbar popup and a full web dashboard. It reads
 the same versioned snapshot the built-in CodexBar web page uses, so it shows what
 the server exposes: usage windows, resets, credits, spend, tokens, accounts,
 status and errors.
+
+An independent, unofficial client for CodexBar; not affiliated with or endorsed
+by the CodexBar project.
 
 <table>
   <tr>
@@ -15,7 +18,8 @@ status and errors.
 
 ![Full dashboard with synthetic account cards, provider usage and spend charts](docs/screenshots/dashboard-dark.png)
 
-All screenshots show synthetic demo data.
+All screenshots show synthetic demo data, which uses initials in place of the
+provider icons a real server supplies.
 
 ## What it shows
 
@@ -55,9 +59,9 @@ Temporary (works immediately, no signing):
 1. Clone this repository and run `npm ci` and `npm run build`, or use the unpacked source.
 2. Open `about:debugging#/runtime/this-firefox`.
 3. **Load Temporary Add-on…** and pick this folder's `manifest.json` or the built ZIP.
-4. Pin **CodexBar Web** to the toolbar. Temporary add-ons are removed when Firefox closes.
+4. Pin **Widget for CodexBar** to the toolbar. Temporary add-ons are removed when Firefox closes.
 
-Permanent: `npm run build`, then submit `dist/codexbar_web-*.zip` to
+Permanent: `npm run build`, then submit `dist/widget_for_codexbar-*.zip` to
 [addons.mozilla.org](https://addons.mozilla.org/developers/) for signing. Firefox
 release builds require a signed add-on; Waterfox and Developer Edition accept the
 zip through the same temporary flow.
@@ -90,7 +94,8 @@ patterns have no port field, so granting a host covers every port on that host;
 the request URL still keeps the exact port.
 
 Changing to a different origin clears the saved token instead of replaying it
-against the new server. **Disconnect** removes the URL, token and cache.
+against the new server, and gives up access to the old host. **Disconnect**
+removes the URL, token, cache and host access.
 
 To try the UI without a server, open `dashboard.html?demo=1` from the extension
 or press **Preview sample** in Settings. The demo data is synthetic and lives in
@@ -105,8 +110,9 @@ or press **Preview sample** in Settings. The demo data is synthetic and lives in
   loopback the token crosses the network in cleartext, which is why the upstream
   docs recommend a loopback bind behind a TLS-terminating reverse proxy (for
   example Caddy). The extension warns about this on the settings page.
-- Codex, Claude, z.ai, Mistral and DeepSeek icons are bundled locally; other
-  providers use an initial. Icons do not require network access.
+- Provider icons are fetched from your CodexBar server, without the token, and
+  cached locally. No logos ship with the extension; a provider without a served
+  icon shows an initial.
 - No remote code, no `innerHTML`, no inline scripts. The extension sends no
   telemetry to its developer. See [PRIVACY.md](PRIVACY.md) for data handling.
 
@@ -130,7 +136,7 @@ or press **Preview sample** in Settings. The demo data is synthetic and lives in
 npm ci
 npm test          # formatting, API, merge, model, toolbar and DOM tests
 npm run lint      # build, then addons-linter on the artifact: 0 errors / 0 warnings
-npm run build     # dist/codexbar_web-<version>.zip
+npm run build     # dist/widget_for_codexbar-<version>.zip
 ```
 
 Opt-in end-to-end check against a running server (writes nothing):
@@ -161,6 +167,7 @@ For Mozilla signing and listing prerequisites, see [docs/AMO.md](docs/AMO.md).
 | `background.js` | The only network client: refresh, progressive merge, cache, toolbar, alarm |
 | `lib/api.js` | Endpoint normalisation, dashboard-v1 client, error taxonomy |
 | `lib/merge.js` | Shell/cache merge, provider replacement and cost normalisation |
+| `lib/page.js` | Demo state and refresh rules shared by the popup and dashboard |
 | `lib/toolbar.js` | Selected-provider quota meters for the Firefox toolbar |
 | `lib/format.js` | Duration, reset, percent, money and token formatting |
 | `lib/model.js` | Snapshot → view model for the dashboard and the popup |
@@ -175,7 +182,7 @@ For Mozilla signing and listing prerequisites, see [docs/AMO.md](docs/AMO.md).
 
 The dashboard layout, card structure and colour tokens are adapted from the
 built-in CodexBar web dashboard in [steipete/CodexBar](https://github.com/steipete/CodexBar)
-(MIT, Copyright © 2026 Peter Steinberger). The bundled provider icons are
-distributed with the upstream licence in `icons/providers/LICENSE.txt`.
+(MIT, Copyright © 2026 Peter Steinberger). Provider logos belong to
+their respective owners and are not part of this repository or the package.
 
-CodexBar Web is MIT licensed; see [LICENSE.md](LICENSE.md) and [NOTICE.md](NOTICE.md).
+Widget for CodexBar is MIT licensed; see [LICENSE.md](LICENSE.md) and [NOTICE.md](NOTICE.md).

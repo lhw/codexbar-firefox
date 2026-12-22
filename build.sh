@@ -22,8 +22,6 @@ rsync -a \
   --exclude 'docs' \
   --exclude 'README.md' \
   --exclude 'AGENTS.md' \
-  --exclude 'LICENSE.md' \
-  --exclude 'NOTICE.md' \
   --exclude 'PRIVACY.md' \
   --exclude 'package.json' \
   --exclude 'package-lock.json' \

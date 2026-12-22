@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="icons/codexbar.svg">
-  <title>CodexBar Web — Settings</title>
+  <title>Widget for CodexBar — Settings</title>
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="options.css">
 </head>
@@ -14,7 +14,7 @@
     <header class="topbar">
       <div class="brand">
         <span class="mark" aria-hidden="true"></span>
-        <h1>CodexBar Web</h1>
+        <h1>Widget for CodexBar</h1>
         <span class="version">settings</span>
       </div>
       <div class="meta">
@@ -37,6 +37,7 @@
             placeholder="http://127.0.0.1:8080" autocomplete="off">
         </label>
         <p class="hint">Query strings are ignored so a token can never end up in a URL.</p>
+        <p class="hint transport-warning" id="transport-warning" role="status" hidden></p>
 
         <label class="field">
           <span class="field-label">Dashboard token</span>
@@ -60,7 +61,6 @@
       </form>
 
       <p id="status" class="status-line" role="status" aria-live="polite"></p>
-      <p class="note" id="permission-note"></p>
     </section>
 
     <section class="panel">
@@ -94,9 +94,8 @@
         origin, never puts it in a URL, and never exposes it to page scripts.
       </p>
       <p class="lede">
-        Icons for Codex, Claude, z.ai, Mistral and DeepSeek are bundled with the
-        extension. Other providers use an initial. Everything is rendered locally
-        from the dashboard snapshot.
+        Provider icons come from your CodexBar server and are cached in this
+        browser. Providers without one show an initial.
       </p>
       <p class="lede"><a id="server-link" href="#" hidden>Open the server's built-in dashboard</a></p>
     </section>

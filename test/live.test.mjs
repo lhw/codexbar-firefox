@@ -37,6 +37,9 @@ test("real dashboard snapshot, provider rows and cost history parse", { skip: !u
     snapshot = applyProvider(snapshot, row);
   }
 
+  const icon = await client.icon(ids[0]);
+  assert.match(icon, /^data:image\/svg\+xml,/);
+
   const rows = await client.cost();
   assert.ok(Array.isArray(rows));
   const cost = mergeCost(rows);
@@ -47,13 +50,13 @@ test("real dashboard snapshot, provider rows and cost history parse", { skip: !u
   const dashboard = buildDashboard(snapshot, {
     cost,
     usageDisplay: "server",
-    iconBase: endpoint.baseUrl
+    icons: { [ids[0]]: icon }
   });
   assert.equal(dashboard.empty, false);
   assert.ok(dashboard.groups.length >= 1);
   assert.ok(dashboard.groups.some(group => group.cards.length > 0));
 
-  const popup = buildPopup(snapshot, { cost, iconBase: endpoint.baseUrl });
+  const popup = buildPopup(snapshot, { cost });
   assert.ok(popup.selectedId);
   assert.ok(popup.tabs.length === shell.providers.length);
   t.diagnostic(

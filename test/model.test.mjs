@@ -22,7 +22,7 @@ import { demoCost, demoSnapshot } from "../demo/demo-data.js";
 
 const cost = mergeCost(demoCost);
 const NOW = Date.parse(demoSnapshot.generatedAt) + 5_000;
-const ctx = { cost, now: NOW, locale: "en-US", iconBase: "http://127.0.0.1:8080" };
+const ctx = { cost, now: NOW, locale: "en-US", icons: { claude: "data:claude", mistral: "" } };
 
 test("resolveUsageMode follows the server unless overridden", () => {
   assert.equal(resolveUsageMode({ usageBarsShowUsed: true }), "used");
@@ -129,7 +129,7 @@ test("buildProviderCard carries identity, warnings, status and extras", () => {
   assert.equal(card.chart.bars.length, 14);
   assert.equal(card.models.length, 2);
   assert.equal(card.source, "claude");
-  assert.equal(card.iconUrl, "icons/providers/claude.svg");
+  assert.equal(card.iconUrl, "data:claude");
 
   const pending = buildProviderCard({ id: "x", name: "X", pending: true }, ctx);
   assert.equal(pending.pending, true);
@@ -201,8 +201,9 @@ test("header text degrades when generatedAt is missing", () => {
   assert.equal(header.stale, false);
 });
 
-test("providerIconUrl uses bundled icons and falls back for unknown providers", () => {
-  assert.equal(providerIconUrl("http://x/", "zai"), "icons/providers/zai.svg");
-  assert.equal(providerIconUrl("", "claude"), "icons/providers/claude.svg");
-  assert.equal(providerIconUrl("http://x/", "unknown"), "");
+test("providerIconUrl uses fetched icons and falls back to none", () => {
+  assert.equal(providerIconUrl({ zai: "data:zai" }, "zai"), "data:zai");
+  assert.equal(providerIconUrl({ zai: "" }, "zai"), "");
+  assert.equal(providerIconUrl({}, "constructor"), "");
+  assert.equal(providerIconUrl(undefined, "zai"), "");
 });

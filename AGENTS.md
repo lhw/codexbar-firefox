@@ -1,4 +1,4 @@
-# Working on CodexBar Web
+# Working on Widget for CodexBar
 
 Notes for agents and contributors. The README is for people installing the
 extension; this file is about changing it safely.
@@ -51,8 +51,10 @@ Data flow rules:
    `settings.token`; `test-connection` only falls back to the saved token when the
    URL matches.
 5. **No `innerHTML`.** Text goes through `textContent`; SVG via
-   `createElementNS`. The provider SVG is used as a CSS `mask` filled with the
-   accent colour, matching the upstream page.
+   `createElementNS`. Provider icons are never packaged: `background.js` fetches
+   `/icons/ProviderIcon-<id>.svg` without the token and passes pages a `data:` URL,
+   used only as a CSS `mask` filled with the accent colour. Firefox blanks
+   cross-origin masks, so do not point the mask at the server.
 6. **Freshness** is `generatedAt + staleAfterSeconds` (`isStale`), recomputed
    every second without a full render; relative countdowns re-render every
    10–20 s.
@@ -93,7 +95,7 @@ fixtures by hand from the schema, as `demo/demo-data.js` does.
 npm install
 npm test                 # node --test test/*.test.mjs
 npm run lint             # build + addons-linter on the zip: keep 0 warnings
-npm run build            # build.sh -> clean dist/codexbar_web-*.zip
+npm run build            # build.sh -> clean dist/widget_for_codexbar-*.zip
 ```
 
 `test/live.test.mjs` is skipped unless `CODEXBAR_TEST_URL` (and usually
@@ -157,9 +159,9 @@ Pitfalls learned the hard way:
 ## Manifest and permissions
 
 - `background.type: "module"` needs Firefox 128+; `data_collection_permissions`
-  needs 140+ (142+ on Android), hence `strict_min_version: "142.0"`. The field is
-  mandatory for new AMO submissions; `none` is correct because nothing is sent to
-  the developer.
+  needs 140+ (142+ on Android), hence `strict_min_version: "142.0"`. The manifest
+  declares required `authenticationInfo` for the dashboard token sent to the
+  user-configured server; no token or telemetry goes to the extension developer.
 - `127.0.0.1` and `localhost` are in `host_permissions`; everything else is in
   `optional_host_permissions` and requested from the options page inside a user
   gesture.
@@ -177,6 +179,7 @@ Pitfalls learned the hard way:
 | --- | --- |
 | `settings` | `baseUrl`, `webUrl`, `originPattern`, `token`, `refreshMinutes` |
 | `cache` | `{baseUrl, snapshot, cost, fetchedAt}` — `pending` rows stripped |
+| `icons` | `{baseUrl, version, items}` — `data:` URLs by provider id, `""` when the server has none; reset per CodexBar version |
 | `ui.selectedProvider` | Last popup tab (provider id) |
 | `ui.usageDisplay` | `server`, `used` or `remaining` |
 | `ui.overviewProvider` | Provider displayed first and tracked while Overview is selected; absent means automatic |
@@ -186,8 +189,7 @@ Pitfalls learned the hard way:
 - Balance-only providers have no amount in the snapshot; they render as the
   reported `Balance` window, same as CodexBar Web.
 - Provider-level pace is absent from the payload, so no pace ticks.
-- Codex, Claude, z.ai, Mistral and DeepSeek icons are bundled locally; other
-  providers show letter tiles.
+- Demo mode has no server, so it shows letter tiles instead of provider icons.
 - The macOS popup's "Add Account", "Status Page" and "Quit" actions have no
   extension equivalents. The footer links to the full dashboard, the server's own
   web UI and settings.

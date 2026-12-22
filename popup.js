@@ -1,11 +1,9 @@
 import { buildHeader, buildPopup } from "./lib/model.js";
 import { renderPopup } from "./lib/dom.js";
-import { mergeCost } from "./lib/merge.js";
-import { demoCost, demoSnapshot } from "./demo/demo-data.js";
+import { USAGE_KEY, demoState, send, shouldRefresh, usageChoice } from "./lib/page.js";
 
 const demo = new URLSearchParams(location.search).get("demo") === "1";
 const SELECTED_KEY = "ui.selectedProvider";
-const USAGE_KEY = "ui.usageDisplay";
 const OVERVIEW_KEY = "ui.overviewProvider";
 
 const refs = {
@@ -34,18 +32,11 @@ let usageDisplay = "server";
 let overviewProvider = "";
 let lastRender = 0;
 
-function send(message) {
-  return browser.runtime.sendMessage(message).catch(error => ({ error: String(error) }));
-}
-
 async function readStored() {
   try {
     const stored = await browser.storage.local.get([SELECTED_KEY, USAGE_KEY, OVERVIEW_KEY]);
     selectedId = typeof stored[SELECTED_KEY] === "string" ? stored[SELECTED_KEY] : "overview";
-    usageDisplay =
-      stored[USAGE_KEY] === "used" || stored[USAGE_KEY] === "remaining"
-        ? stored[USAGE_KEY]
-        : "server";
+    usageDisplay = usageChoice(stored[USAGE_KEY]);
     overviewProvider = stored[OVERVIEW_KEY] || "";
   } catch {
     // Defaults are fine.
@@ -94,11 +85,14 @@ function render(state, { now = Date.now() } = {}) {
     selectedId,
     usageDisplay,
     overviewProvider,
-    iconBase: state.baseUrl,
+    icons: state.icons,
     now
   });
   const scrollTop = refs.detail.scrollTop;
+  // Rendering replaces the tabs, so hand keyboard focus to the new one.
+  const focused = document.activeElement?.closest(".tab")?.dataset.providerId;
   renderPopup(refs, model);
+  if (focused) refs.tabs.querySelector(`[data-provider-id="${CSS.escape(focused)}"]`)?.focus();
   refs.detail.scrollTop = scrollTop;
   if (!snapshot) {
     refs.generated.textContent = state.refreshing ? "Contacting the server…" : "No snapshot yet";
@@ -177,7 +171,7 @@ function wire() {
   });
   browser.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes[USAGE_KEY]) {
-      usageDisplay = changes[USAGE_KEY].newValue || "server";
+      usageDisplay = usageChoice(changes[USAGE_KEY].newValue);
       if (appState) render(appState);
     }
     if (area === "local" && changes[OVERVIEW_KEY]) {
@@ -187,30 +181,12 @@ function wire() {
   });
 }
 
-function shouldRefresh(state) {
-  if (!state?.configured || state.refreshing) return false;
-  if (!state.snapshot || state.stale) return true;
-  const fetched = Date.parse(state.fetchedAt || "");
-  const interval = Math.max(1, Number(state.refreshMinutes) || 5) * 60_000;
-  return !Number.isFinite(fetched) || Date.now() - fetched > interval;
-}
-
 async function init() {
   await readStored();
   wire();
 
   if (demo) {
-    render({
-      configured: true,
-      baseUrl: "",
-      webUrl: "",
-      hasToken: false,
-      authRequired: false,
-      error: null,
-      snapshot: demoSnapshot,
-      cost: mergeCost(demoCost),
-      refreshing: false
-    });
+    render(demoState());
   } else {
     const state = await send({ type: "get-state" });
     if (!state || state.snapshot === undefined) {

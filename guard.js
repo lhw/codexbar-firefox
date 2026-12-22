@@ -21,12 +21,12 @@
 
   window.addEventListener("error", function (event) {
     var message = event.error && event.error.stack ? event.error.stack : String(event.message || "Unknown error");
-    show("CodexBar could not render this page", message);
+    show("Widget for CodexBar could not render this page", message);
   });
 
   window.addEventListener("unhandledrejection", function (event) {
     var reason = event.reason;
     var message = reason && reason.stack ? reason.stack : String(reason || "Unknown rejection");
-    show("CodexBar could not finish loading", message);
+    show("Widget for CodexBar could not finish loading", message);
   });
 })();

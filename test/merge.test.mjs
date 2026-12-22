@@ -2,13 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   applyProvider,
-  badgeFor,
   isStale,
   mergeCost,
   mergeShell,
   normalizeCostRow,
-  providerErrorRow,
-  worstUsed
+  providerErrorRow
 } from "../lib/merge.js";
 import { levelForUsed } from "../lib/format.js";
 
@@ -127,26 +125,6 @@ const usageSnapshot = {
     { id: "ollama", name: "Ollama", enabled: false, windows: [{ usedPercent: 100 }] }
   ]
 };
-
-test("worstUsed ignores idle windows and disabled providers", () => {
-  const worst = worstUsed(usageSnapshot);
-  assert.equal(worst.used, 96);
-  assert.equal(worst.provider.id, "claude");
-});
-
-test("badgeFor produces a percentage and a level colour", () => {
-  const badge = badgeFor(usageSnapshot);
-  assert.equal(badge.text, "96");
-  assert.equal(badge.level, "critical");
-  assert.equal(badge.color, "#c63d3d");
-  assert.match(badge.title, /Claude: 96% used/);
-
-  assert.deepEqual(badgeFor({ providers: [] }), {
-    text: "",
-    color: "#49a3b0",
-    title: "CodexBar"
-  });
-});
 
 test("levelForUsed is shared with the model", () => {
   assert.equal(levelForUsed(80), "warning");

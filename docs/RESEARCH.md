@@ -16,7 +16,7 @@ provider websites, and holds no provider cookies.
 | `GET /dashboard/v1/snapshot?provider=<id>` | same | One provider, full row |
 | `GET /cost` | same token on non-loopback | Cost rows with per-day history |
 | `GET /` | never | Built-in web dashboard (no account data) |
-| `GET /icons/ProviderIcon-<id>.svg` | never | Provider logos used by the web UI |
+| `GET /icons/ProviderIcon-<id>.svg` | never | Provider logos used by the web UI; `alibabatokenplan`, `azureopenai`, `moonshot` and `openai` reuse another provider's file; unknown ids are `404` |
 | `GET /health` | never | Liveness |
 
 The dashboard route fails closed: with no token configured, every request is

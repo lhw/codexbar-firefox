@@ -12,8 +12,6 @@ test("normalizeEndpoint accepts origins, bare hosts, prefixes and snapshot URLs"
   const origin = normalizeEndpoint("http://127.0.0.1:8080");
   assert.equal(origin.ok, true);
   assert.equal(origin.baseUrl, "http://127.0.0.1:8080");
-  assert.equal(origin.snapshotUrl, "http://127.0.0.1:8080/dashboard/v1/snapshot");
-  assert.equal(origin.costUrl, "http://127.0.0.1:8080/cost");
   assert.equal(origin.webUrl, "http://127.0.0.1:8080/");
   assert.equal(origin.originPattern, "http://127.0.0.1/*");
 
@@ -192,6 +190,63 @@ test("network, timeout and payload failures are distinguished", async () => {
     fetchImpl: fakeFetch(() => jsonResponse({ nope: true }))
   });
   await assert.rejects(badCost.cost(), { kind: "payload" });
+});
+
+test("the timeout also covers a response body that stalls", async () => {
+  const client = createClient({
+    baseUrl: "http://x.test",
+    timeoutMs: 5,
+    fetchImpl: async (url, options) => ({
+      ok: true,
+      status: 200,
+      json: () =>
+        new Promise((resolve, reject) => {
+          options.signal.addEventListener("abort", () =>
+            reject(Object.assign(new Error("aborted"), { name: "AbortError" }))
+          );
+        })
+    })
+  });
+  await assert.rejects(client.shell(), { kind: "timeout" });
+});
+
+test("normalizeEndpoint reports whether traffic is protected", () => {
+  const flags = url => {
+    const { encrypted, loopback } = normalizeEndpoint(url);
+    return [encrypted, loopback];
+  };
+  assert.deepEqual(flags("http://127.0.0.1:8080"), [false, true]);
+  assert.deepEqual(flags("http://[::1]:8080"), [false, true]);
+  assert.deepEqual(flags("http://192.0.2.7:9090"), [false, false]);
+  assert.deepEqual(flags("http://127.0.0.1.example.com"), [false, false]);
+  assert.deepEqual(flags("https://dash.example.com"), [true, false]);
+});
+
+test("icons come from the server as data URLs, without the token", async () => {
+  const svg = '<svg viewBox="0 0 1 1"><path d="M0 0"/></svg>';
+  const fetchImpl = fakeFetch(() => ({ ok: true, status: 200, text: async () => svg }));
+  const client = createClient({ baseUrl: "http://x.test/codex", token: "secret", fetchImpl });
+
+  const url = await client.icon("claude");
+  assert.equal(url, `data:image/svg+xml,${encodeURIComponent(svg)}`);
+  assert.equal(url.includes('"'), false);
+  assert.equal(fetchImpl.calls[0].url, "http://x.test/codex/icons/ProviderIcon-claude.svg");
+  assert.equal("Authorization" in fetchImpl.calls[0].options.headers, false);
+
+  await client.icon("openai");
+  assert.equal(fetchImpl.calls[1].url, "http://x.test/codex/icons/ProviderIcon-codex.svg");
+  await client.icon("../cost");
+  assert.equal(fetchImpl.calls[2].url, "http://x.test/codex/icons/ProviderIcon-..%2Fcost.svg");
+});
+
+test("missing or unusable icons are empty, other failures are errors", async () => {
+  const icon = response =>
+    createClient({ baseUrl: "http://x.test", fetchImpl: async () => response }).icon("claude");
+  const text = body => ({ ok: true, status: 200, text: async () => body });
+  assert.equal(await icon({ ok: false, status: 404 }), "");
+  assert.equal(await icon(text("<html>not an icon</html>")), "");
+  assert.equal(await icon(text(`<svg>${" ".repeat(70_000)}</svg>`)), "");
+  await assert.rejects(icon({ ok: false, status: 503 }), { kind: "building" });
 });
 
 test("ApiError and errorText are stable", () => {

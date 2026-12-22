@@ -98,3 +98,7 @@ code {
 .status-line.busy {
   color: var(--muted);
 }
+
+.hint.transport-warning {
+  color: var(--warning);
+}

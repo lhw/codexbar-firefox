@@ -1,10 +1,8 @@
 import { buildDashboard, buildHeader } from "./lib/model.js";
 import { renderDashboard, el } from "./lib/dom.js";
-import { mergeCost } from "./lib/merge.js";
-import { demoCost, demoSnapshot } from "./demo/demo-data.js";
+import { USAGE_KEY, demoState, send, shouldRefresh, usageChoice } from "./lib/page.js";
 
 const demo = new URLSearchParams(location.search).get("demo") === "1";
-const USAGE_KEY = "ui.usageDisplay";
 
 const refs = {
   version: document.getElementById("version"),
@@ -31,15 +29,10 @@ let usageDisplay = "server";
 let lastRender = 0;
 let refreshTimer = null;
 
-function send(message) {
-  return browser.runtime.sendMessage(message).catch(error => ({ error: String(error) }));
-}
-
 async function readUsageDisplay() {
   try {
     const stored = await browser.storage.local.get(USAGE_KEY);
-    const value = stored[USAGE_KEY];
-    return value === "used" || value === "remaining" ? value : "server";
+    return usageChoice(stored[USAGE_KEY]);
   } catch {
     return "server";
   }
@@ -149,7 +142,7 @@ function render(state, { now = Date.now() } = {}) {
   const model = buildDashboard(snapshot, {
     cost: state.cost,
     usageDisplay,
-    iconBase: state.baseUrl,
+    icons: state.icons,
     now
   });
   renderDashboard(refs, model);
@@ -196,8 +189,7 @@ function wire() {
     if (state && state.snapshot !== undefined) render(state);
   });
   refs.usageDisplay.addEventListener("change", async () => {
-    const value = refs.usageDisplay.value;
-    usageDisplay = value === "used" || value === "remaining" ? value : "server";
+    usageDisplay = usageChoice(refs.usageDisplay.value);
     await writeUsageDisplay(usageDisplay);
     if (appState) render(appState);
   });
@@ -214,20 +206,11 @@ function wire() {
   });
   browser.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes[USAGE_KEY]) {
-      const value = changes[USAGE_KEY].newValue;
-      usageDisplay = value === "used" || value === "remaining" ? value : "server";
+      usageDisplay = usageChoice(changes[USAGE_KEY].newValue);
       refs.usageDisplay.value = usageDisplay;
       if (appState) render(appState);
     }
   });
-}
-
-function shouldRefresh(state) {
-  if (!state?.configured || state.refreshing) return false;
-  if (!state.snapshot || state.stale) return true;
-  const fetched = Date.parse(state.fetchedAt || "");
-  const interval = Math.max(1, Number(state.refreshMinutes) || 5) * 60_000;
-  return !Number.isFinite(fetched) || Date.now() - fetched > interval;
 }
 
 async function init() {
@@ -236,17 +219,7 @@ async function init() {
   wire();
 
   if (demo) {
-    render({
-      configured: true,
-      baseUrl: "",
-      webUrl: "",
-      hasToken: false,
-      authRequired: false,
-      error: null,
-      snapshot: demoSnapshot,
-      cost: mergeCost(demoCost),
-      refreshing: false
-    });
+    render(demoState());
   } else {
     const state = await send({ type: "get-state" });
     if (!state || state.snapshot === undefined) {

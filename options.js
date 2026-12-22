@@ -12,7 +12,7 @@ const els = {
   disconnect: document.getElementById("disconnect"),
   status: document.getElementById("status"),
   tokenHint: document.getElementById("token-hint"),
-  permissionNote: document.getElementById("permission-note"),
+  transportWarning: document.getElementById("transport-warning"),
   serverLink: document.getElementById("server-link"),
   openDashboard: document.getElementById("open-dashboard"),
   preview: document.getElementById("preview")
@@ -52,6 +52,15 @@ function showConnectionState(state) {
   }
 }
 
+function updateTransportWarning() {
+  const endpoint = normalizeEndpoint(els.baseUrl.value);
+  const exposed = endpoint.ok && !endpoint.encrypted && !endpoint.loopback;
+  els.transportWarning.hidden = !exposed;
+  els.transportWarning.textContent = exposed
+    ? "This address uses plain HTTP, so your token and usage data cross the network unencrypted. Use it only on a network you trust, or put an HTTPS reverse proxy in front of the server."
+    : "";
+}
+
 function updateProviders(state) {
   const providers = (state.snapshot?.providers || []).filter(provider => provider.enabled !== false);
   overviewProvider.replaceChildren(new Option("Automatic", ""));
@@ -84,6 +93,7 @@ function fill(state) {
     els.serverLink.hidden = true;
   }
   showConnectionState(state);
+  updateTransportWarning();
   updateProviders(state);
 }
 
@@ -107,6 +117,8 @@ async function load() {
   }
   fill(state);
 }
+
+els.baseUrl.addEventListener("input", updateTransportWarning);
 
 els.form.addEventListener("submit", async event => {
   event.preventDefault();

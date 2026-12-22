@@ -34,7 +34,7 @@ function popupRefs() {
 const ctx = {
   cost: mergeCost(demoCost),
   usageDisplay: "server",
-  iconBase: "http://127.0.0.1:8080",
+  icons: { codex: "data:image/svg+xml,codex" },
   now: Date.parse(demoSnapshot.generatedAt) + 5_000,
   locale: "en-US"
 };
@@ -60,7 +60,7 @@ test("dashboard renders every provider, group and card kind", () => {
   assert.equal(codex.querySelector(".window-label").textContent, "Weekly · 67% used");
   assert.equal(codex.querySelector(".track").getAttribute("aria-valuenow"), "67");
   assert.equal(codex.querySelector(".metric-value").textContent, "0 credits");
-  assert.match(codex.querySelector(".provider-icon").style.getPropertyValue("--icon"), /icons\/providers\/codex\.svg/);
+  assert.match(codex.querySelector(".provider-icon").style.getPropertyValue("--icon"), /url\("data:image\/svg\+xml,codex"\)/);
 
   const claude = refs.providers.querySelector('[data-provider-id="claude"]');
   assert.equal(claude.querySelectorAll(".window").length, 2);
@@ -205,7 +205,7 @@ test("provider cards render safely for a bare row", () => {
   assert.equal(buildProviderCard({ id: "x", name: "X" }, ctx).windows.length, 0);
 });
 
-test("providers without a bundled icon fall back to a letter tile", () => {
+test("providers without a fetched icon fall back to a letter tile", () => {
   const refs = popupRefs();
   renderPopup(refs, buildPopup(demoSnapshot, { ...ctx, selectedId: "gemini" }));
   const tab = refs.tabs.querySelector('[data-provider-id="gemini"]');
